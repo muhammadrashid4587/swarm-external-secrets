@@ -124,7 +124,11 @@ func (v *VaultProvider) CheckSecretChanged(ctx context.Context, secretInfo *Secr
 	// Extract current value
 	var data map[string]interface{}
 	if secretData, ok := secret.Data["data"]; ok {
-		data = secretData.(map[string]interface{})
+		dataMap, assertOk := secretData.(map[string]interface{})
+		if !assertOk {
+			return false, fmt.Errorf("unexpected type for secret data at path: %s", secretInfo.SecretPath)
+		}
+		data = dataMap
 	} else {
 		data = secret.Data
 	}
@@ -221,7 +225,11 @@ func (v *VaultProvider) extractSecretValue(secret *api.Secret, req secrets.Reque
 	// For KV v2, data is nested under "data"
 	var data map[string]interface{}
 	if secretData, ok := secret.Data["data"]; ok {
-		data = secretData.(map[string]interface{})
+		dataMap, assertOk := secretData.(map[string]interface{})
+		if !assertOk {
+			return nil, fmt.Errorf("unexpected type for secret data: expected map, got %T", secretData)
+		}
+		data = dataMap
 	} else {
 		data = secret.Data
 	}
