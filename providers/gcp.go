@@ -81,6 +81,9 @@ func (g *GCPProvider) GetSecret(ctx context.Context, req secrets.Request) ([]byt
 	}
 
 	// Extract the specific field from the secret data
+	if result.Payload == nil {
+		return nil, fmt.Errorf("secret payload is nil for %s", req.SecretName)
+	}
 	secretData := result.Payload.Data
 	extractedValue, err := g.extractSecretValue(string(secretData), req)
 	if err != nil {
@@ -100,7 +103,8 @@ func (g *GCPProvider) buildSecretName(req secrets.Request) string {
 	// Default naming convention: projects/{project}/secrets/{secret-name}
 	projectID := g.config.ProjectID
 	if projectID == "" {
-		log.Fatal("GCP_PROJECT_ID is required but not configured. Please set the GCP_PROJECT_ID environment variable.")
+		log.Printf("WARNING: GCP_PROJECT_ID is required but not configured")
+		return ""
 	}
 
 	secretName := req.SecretName
